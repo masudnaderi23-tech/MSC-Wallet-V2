@@ -1,36 +1,33 @@
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-}
+name: Build MSC Wallet APK
 
-android {
-    namespace = "com.msc.wallet"
-    compileSdk = 35
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
-    defaultConfig {
-        applicationId = "com.msc.wallet"
-        minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "0.2.1"
-    }
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
 
-    packaging {
-        resources {
-            excludes.add("META-INF/DISCLAIMER")
-        }
-    }
-}
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-dependencies {
-    implementation("org.web3j:core:4.12.3-android")
-}
+      - name: Build APK
+        run: gradle --no-daemon assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MSC-Wallet-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
