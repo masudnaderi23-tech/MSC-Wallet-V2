@@ -1,3 +1,4 @@
+
 package com.msc.wallet
 
 import android.app.Activity
@@ -6,6 +7,8 @@ import android.graphics.Color
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Button
+import android.widget.Toast
 
 class MainActivity : Activity() {
 
@@ -15,50 +18,50 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(28, 48, 28, 28)
+            setPadding(24, 35, 24, 35)
             setBackgroundColor(Color.rgb(12, 19, 34))
         }
 
-        fun label(
-            text: String,
-            size: Float,
-            color: Int,
-            bold: Boolean = false
-        ) = TextView(this).apply {
-            this.text = text
-            textSize = size
-            setTextColor(color)
-            gravity = Gravity.CENTER
-            if (bold) {
-                setTypeface(null, android.graphics.Typeface.BOLD)
-            }
-            setPadding(8, 14, 8, 14)
+        fun addText(value: String, size: Float, color: Int) {
+            val t = TextView(this)
+            t.text = value
+            t.textSize = size
+            t.setTextColor(color)
+            t.gravity = Gravity.CENTER
+            t.setPadding(8, 14, 8, 14)
+            root.addView(t)
         }
 
-        root.addView(label("MSC WALLET", 28f, Color.WHITE, true))
-        root.addView(label("Polygon Digital Wallet", 16f, Color.LTGRAY))
-        root.addView(label("0.00 MSC", 36f, Color.WHITE, true))
-        root.addView(label("Your wallet balance", 14f, Color.LTGRAY))
+        fun addButton(value: String, message: String) {
+            val b = Button(this)
+            b.text = value
+            b.isAllCaps = false
+            b.setOnClickListener {
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }
+            root.addView(b)
+        }
 
-        root.addView(
-            label(
-                "Network: Polygon Amoy Testnet",
-                16f,
-                Color.rgb(80, 190, 255),
-                true
-            )
+        addText("MSC WALLET", 30f, Color.WHITE)
+        addText("POLYGON DIGITAL WALLET", 15f, Color.CYAN)
+        addText("Welcome to MSC", 23f, Color.WHITE)
+        addText("Your wallet is not created yet", 16f, Color.LTGRAY)
+
+        addButton(
+            "CREATE NEW WALLET",
+            "Wallet creation is not active yet."
         )
 
-        root.addView(label("RECEIVE       SEND", 18f, Color.WHITE, true))
-        root.addView(label("MSC Wallet - Version 0.1.0", 13f, Color.LTGRAY))
-        root.addView(
-            label(
-                "Preview only - No real transactions yet",
-                12f,
-                Color.YELLOW
-            )
+        addButton(
+            "IMPORT WALLET",
+            "Wallet import is not active yet."
         )
+
+        addText("Network: Polygon Amoy Testnet", 14f, Color.CYAN)
+        addText("MSC Wallet - Version 0.2.0", 13f, Color.LTGRAY)
+        addText("Development preview - No real funds", 12f, Color.YELLOW)
 
         setContentView(root)
     }
 }
+
