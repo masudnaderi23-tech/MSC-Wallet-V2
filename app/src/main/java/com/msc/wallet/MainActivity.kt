@@ -2,6 +2,7 @@
 package com.msc.wallet
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.graphics.Color
 import android.view.Gravity
@@ -20,12 +21,14 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private var address = ""
     private val executor = Executors.newSingleThreadExecutor()
-
     private val rpcUrl = "https://rpc-amoy.polygon.technology"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        showHome()
+    }
 
+    private fun showHome() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -36,13 +39,24 @@ class MainActivity : Activity() {
         addText("MSC WALLET", 30f, Color.WHITE)
         addText("POLYGON AMOY TESTNET", 15f, Color.CYAN)
 
-        addButton("CREATE NEW WALLET") {
-            createWallet()
+        if (WalletSecurity.hasWallet(this)) {
+            addText("Wallet saved on this device", 16f, Color.GREEN)
+            addButton("OPEN WALLET") {
+                openWallet()
+            }
+        } else {
+            addText("No wallet found", 16f, Color.LTGRAY)
+            addButton("CREATE NEW WALLET") {
+                createWallet()
+            }
+            addButton("IMPORT WALLET") {
+                importWallet()
+            }
         }
 
         addButton("CHECK POL BALANCE") {
             if (address.isEmpty()) {
-                showMessage("Create or import a wallet first")
+                showMessage("Open your wallet first")
             } else {
                 checkBalance()
             }
@@ -74,34 +88,87 @@ class MainActivity : Activity() {
             val entropy = ByteArray(16)
             SecureRandom().nextBytes(entropy)
             val phrase = MnemonicUtils.generateMnemonic(entropy)
-            val seed = MnemonicUtils.generateSeed(phrase, "")
-
-            val master = Bip32ECKeyPair.generateKeyPair(seed)
-            val path = intArrayOf(
-                44 or Bip32ECKeyPair.HARDENED_BIT,
-                60 or Bip32ECKeyPair.HARDENED_BIT,
-                0 or Bip32ECKeyPair.HARDENED_BIT,
-                0,
-                0
-            )
-
-            val child = Bip32ECKeyPair.deriveKeyPair(master, path)
-            val credentials = Credentials.create(child)
-            address = credentials.address
-
-            AlertDialog.Builder(this)
-                .setTitle("Test wallet created")
-                .setMessage(
-                    "Recovery phrase:\n\n$phrase\n\n" +
-                    "Address:\n\n$address\n\n" +
-                    "TEST ONLY - Do not use real funds."
-                )
-                .setPositiveButton("OK", null)
-                .show()
-
+            saveAndShowWallet(phrase)
         } catch (e: Exception) {
-            showMessage("Wallet error: ${e.message}")
+            showMessage("Creation failed: ${e.message}")
         }
+    }
+
+    private fun importWallet() {
+        val input = EditText(this)
+        input.hint = "12 recovery words"
+
+        AlertDialog.Builder(this)
+            .setTitle("Import wallet")
+            .setView(input)
+            .setPositiveButton("IMPORT") { _, _ ->
+                val phrase = input.text.toString().trim()
+                if (MnemonicUtils.validateMnemonic(phrase)) {
+                    saveAndShowWallet(phrase)
+                } else {
+                    showMessage("Invalid recovery phrase")
+                }
+            }
+            .setNegativeButton("CANCEL", null)
+            .show()
+    }
+
+    private fun saveAndShowWallet(phrase: String) {
+        try {
+            WalletSecurity.saveMnemonic(this, phrase)
+            address = deriveAddress(phrase)
+            showMessage("Wallet encrypted and saved on this device")
+            showWalletDetails(phrase)
+        } catch (e: Exception) {
+            showMessage("Save failed: ${e.message}")
+        }
+    }
+
+    private fun openWallet() {
+        try {
+            val phrase = WalletSecurity.loadMnemonic(this)
+                ?: throw Exception("Wallet data not found")
+            address = deriveAddress(phrase)
+            showWalletDetails(phrase)
+        } catch (e: Exception) {
+            showMessage("Cannot open wallet: ${e.message}")
+        }
+    }
+
+    private fun deriveAddress(phrase: String): String {
+        val seed = MnemonicUtils.generateSeed(phrase, "")
+        val master = Bip32ECKeyPair.generateKeyPair(seed)
+
+        val path = intArrayOf(
+            44 or Bip32ECKeyPair.HARDENED_BIT,
+            60 or Bip32ECKeyPair.HARDENED_BIT,
+            0 or Bip32ECKeyPair.HARDENED_BIT,
+            0,
+            0
+        )
+
+        val child = Bip32ECKeyPair.deriveKeyPair(master, path)
+        return Credentials.create(child).address
+    }
+
+    private fun showWalletDetails(phrase: String) {
+        AlertDialog.Builder(this)
+            .setTitle("MSC Wallet")
+            .setMessage(
+                "Wallet address:\n\n$address\n\n" +
+                "Your recovery phrase is stored encrypted.\n\n" +
+                "Keep your recovery phrase private. " +
+                "Never share it with anyone."
+            )
+            .setPositiveButton("OK", null)
+            .setNeutralButton("SHOW RECOVERY PHRASE") { _, _ ->
+                AlertDialog.Builder(this)
+                    .setTitle("Recovery phrase - private")
+                    .setMessage(phrase)
+                    .setPositiveButton("CLOSE", null)
+                    .show()
+            }
+            .show()
     }
 
     private fun checkBalance() {
@@ -120,16 +187,15 @@ class MainActivity : Activity() {
                     Convert.Unit.ETHER
                 )
 
+                web3.shutdown()
+
                 runOnUiThread {
                     AlertDialog.Builder(this)
                         .setTitle("POL Test Balance")
-                        .setMessage("$pol POL\n\nAddress:\n$address")
+                        .setMessage("$pol POL\n\n$address")
                         .setPositiveButton("OK", null)
                         .show()
                 }
-
-                web3.shutdown()
-
             } catch (e: Exception) {
                 runOnUiThread {
                     showMessage("Network error: ${e.message}")
@@ -148,5 +214,6 @@ class MainActivity : Activity() {
     }
 }
 
+    
 
     
