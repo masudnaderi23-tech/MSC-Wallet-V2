@@ -1,4 +1,4 @@
-name: Build MSC Wallet APK
+name: Build MSC Wallet APk
 
 on:
   push:
