@@ -32,5 +32,6 @@ android {
 }
 
 dependencies {
-    implementation("org.web3j:crypto:4.12.3")
+    implementation("org.web3j:core:4.12.3-android")
+
 }
