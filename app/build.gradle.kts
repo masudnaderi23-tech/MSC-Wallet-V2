@@ -23,12 +23,14 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    packaging {
+        resources {
+            excludes.add("META-INF/DISCLAIMER")
+        }
+    }
 }
+
 dependencies {
     implementation("org.web3j:crypto:4.12.3")
 }
-    packaging {
-        resources {
-            excludes += "META-INF/DISCLAIMER"
-        }
-    }
