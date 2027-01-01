@@ -24,3 +24,6 @@ android {
         jvmTarget = "17"
     }
 }
+dependencies {
+    implementation("org.web3j:crypto:4.12.3")
+}
