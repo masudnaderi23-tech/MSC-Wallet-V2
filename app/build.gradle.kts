@@ -27,3 +27,8 @@ android {
 dependencies {
     implementation("org.web3j:crypto:4.12.3")
 }
+    packaging {
+        resources {
+            excludes += "META-INF/DISCLAIMER"
+        }
+    }
